@@ -12,11 +12,11 @@
 #ifdef _MSC_VER
   #pragma once
 #endif
-#ifndef MR_PHYSICS_RIG_PHYSX3_H
-#define MR_PHYSICS_RIG_PHYSX3_H
+#ifndef MR_PHYSICS_RIG_KARMA_H
+#define MR_PHYSICS_RIG_KARMA_H
 //----------------------------------------------------------------------------------------------------------------------
 #include "physics/mrPhysicsRig.h"
-#include "mrPhysX3Configure.h"
+#include "mrKarma.h"
 #if defined(MR_OUTPUT_DEBUGGING)
 #include "sharedDefines/mPhysicsDebugInterface.h"
 #endif // MR_OUTPUT_DEBUGGING
@@ -29,17 +29,16 @@
 namespace MR
 {
 
-class PhysicsScenePhysX3;
+class PhysicsSceneKarma;
 
 //----------------------------------------------------------------------------------------------------------------------
-bool locatePhysicsRigDefPhysX3(uint32_t assetType, void* assetMemory);
+bool locatePhysicsRigDefKarma(uint32_t assetType, void* assetMemory);
 
 //----------------------------------------------------------------------------------------------------------------------
-/// \class MR::PhysicsRigPhysX3
-/// \brief Base class for the PhysX 3 implementation of a physics rig, which can be either jointed
-///        or articulation.
+/// \class MR::PhysicsRigKarma
+/// \brief Base class for the Karma implementation of a physics rig
 //----------------------------------------------------------------------------------------------------------------------
-class PhysicsRigPhysX3 : public PhysicsRig
+class PhysicsRigKarma : public PhysicsRig
 {
 protected:
   /// The maximum number of shapes that will appear in a physics volume. Used to size temporary
@@ -47,16 +46,16 @@ protected:
   enum { MAX_SHAPES_IN_VOLUME = 16 }; 
 public:
 
-  class PartPhysX3 : public Part
+  class PartKarma : public Part
   {
-    friend class PhysicsRigPhysX3;
+    friend class PhysicsRigKarma;
 
   public:
-    PartPhysX3();
+    PartKarma();
 
-    /// The underlying PhysX rigid body (not the kinematic object if the rig is articulation).
-    physx::PxRigidBody *getRigidBody() { return m_rigidBody; }
-    const physx::PxRigidBody *getRigidBody() const {return m_rigidBody;}
+    /// The underlying Karma rigid body (not the kinematic object if the rig is articulation).
+    MdtBodyID getRigidBody() { return m_rigidBody; }
+    const MdtBodyID getRigidBody() const {return m_rigidBody;}
 
     void addVelocityChange(const NMP::Vector3& velChange, const NMP::Vector3& worldPos, float angularMultiplier = 1.0f) NM_OVERRIDE;
     void addImpulse(const NMP::Vector3 &impulse) NM_OVERRIDE;
@@ -70,7 +69,7 @@ public:
     float getSKDeviationAngle() const NM_OVERRIDE;
 
   protected:
-    physx::PxRigidBody* m_rigidBody;
+    MdtBodyID m_rigidBody;
     /// Current increase in the skin width (contactOffset) above the value that was authoured. Used
     /// to prevent unnecessary calls to change the skin width
     float m_currentSkinWidthIncrease; 
@@ -79,11 +78,11 @@ public:
     float   m_SKDeviationAngle; ///< If SK then this is the current orientation deviation (in radians) from the target.
   };
 
-  class JointPhysX3 : public Joint
+  class JointKarma : public Joint
   {
   public:
 
-    JointPhysX3(const PhysicsSixDOFJointDef* const def);
+    JointKarma(const PhysicsSixDOFJointDef* const def);
 
     PhysicsSixDOFJointModifiableLimits&       getModifiableLimits()       { return m_modifiableLimits; }
     const PhysicsSixDOFJointModifiableLimits& getModifiableLimits() const { return m_modifiableLimits; }
@@ -110,15 +109,10 @@ public:
 
   //--------------------------------------------------------------------------------------------------------------------
   /// Initialises rig ID and the type
-  /// See PhysX documentation for information on the ownerClientID and clientBehaviourBits
-  static void init(
-    PhysicsRigPhysX3* physicsRigPhysX3, physx::PxClientID ownerClientID, uint32_t clientBehaviourFlags);
+  static void init(PhysicsRigKarma* physicsRigKarma);
 
   /// Will return a pointer only if this is of type TYPE_ARTICULATED
-  class PhysicsRigPhysX3Articulation* getPhysicsRigPhysX3Articulation();
-
-  /// Will return a pointer only if this is of type TYPE_JOINTED
-  class PhysicsRigPhysX3Jointed* getPhysicsRigPhysX3Jointed();
+  class PhysicsRigKarmaArticulation* getPhysicsRigKarmaArticulation();
 
   /// Returns the unique identified for this rig
   int32_t getRigID() const { return m_rigID; }
@@ -137,23 +131,14 @@ public:
   physx::PxRigidActor* getCharacterControllerActor() { return m_characterControllerActor; }
   const physx::PxRigidActor* getCharacterControllerActor() const { return m_characterControllerActor; }
 
-  /// Get the PhysX3 specific scene.
-  PhysicsScenePhysX3* getPhysicsScenePhysX() const { return (PhysicsScenePhysX3*)m_physicsScene; };
-
-  /// See PhysX documentation for information on the ownerClientID and clientBehaviourBits
-  physx::PxClientID getClientID() const { return m_ownerClientID; };
-
-  /// This adds the mask to the filter data on all the parts
-  void addQueryFilterFlagToParts(uint32_t word0, uint32_t word1, uint32_t word2, uint32_t word3);
+  /// Get the Karma specific scene.
+  PhysicsSceneKarma* getPhysicsScenePhysX() const { return (PhysicsScenePhysX3*)m_physicsScene; };
 
   /// \name Gets the PhysX3 specific part given the part index
   /// @{
-  PartPhysX3* getPartPhysX3(uint32_t partIndex);
-  const PartPhysX3* getPartPhysX3(uint32_t partIndex) const;
+  PartKarma* getPartKarma(uint32_t partIndex);
+  const PartKarma* getPartKarma(uint32_t partIndex) const;
   /// @}
-
-  /// Write out the physics rig to a repx collection
-  virtual void dumpToRepX(physx::repx::RepXCollection* collection, physx::repx::RepXIdToRepXObjectMap *idMap) const = 0;
 
   void receiveImpulse(
     int32_t inputPartIndex,
@@ -206,9 +191,6 @@ protected:
   /// Array of pointers to the materials used by each part. 
   physx::PxMaterial**  m_materials;
 
-  physx::PxClientID    m_ownerClientID;
-  uint32_t             m_clientBehaviourFlags;
-
   /// The desired (in this frame) iterations for resolving joint separation. Will be reset after the physics step.
   int m_desiredJointProjectionIterations;
   /// The desired (in this frame) distance tolerance for resolving joint separation. Will be reset after the physics step.
@@ -230,19 +212,19 @@ private:
 };
 
 //----------------------------------------------------------------------------------------------------------------------
-struct PhysicsRigPhysX3ActorData
+struct PhysicsRigKarmaBodyData
 {
   static void init();
   static void term();
 
-  static PhysicsRigPhysX3ActorData *create(
-    physx::PxActor *actor, 
+  static PhysicsRigKarmaBodyData *create(
+    MdtBodyID body, 
     PhysicsRig::Part* owningRigPart,
     PhysicsRig* owningRig);
-  static void destroy(PhysicsRigPhysX3ActorData *data, physx::PxActor *actor);
-  PhysicsRigPhysX3ActorData(physx::PxActor *actor, PhysicsRig::Part* owningRigPart, PhysicsRig* owningRig);
+  static void destroy(PhysicsRigKarmaBodyData *data, MdtBodyID body);
+  PhysicsRigKarmaBodyData(MdtBodyID body, PhysicsRig::Part* owningRigPart, PhysicsRig* owningRig);
   /// More application-specific user data structures will have a function like this - so mirror their API
-  static PhysicsRigPhysX3ActorData *getFromActor(physx::PxActor *actor);
+  static PhysicsRigKarmaBodyData *getFromActor(MdtBodyID body);
 
   /// If non-zero, this will point to the physics rig part associated with this actor/shape etc
   PhysicsRig::Part* m_owningRigPart;
@@ -252,15 +234,15 @@ struct PhysicsRigPhysX3ActorData
   /// For application use
   void *m_userData;
 
-  typedef NMP::hash_map<physx::PxActor*, PhysicsRigPhysX3ActorData*> ActorToPhysicsRigPhysX3ActorData;
+  typedef NMP::hash_map<MdtBodyID, PhysicsRigKarmaBodyData*> BodyToPhysicsRigKarmaBodyData;
 
 private:
-  static ActorToPhysicsRigPhysX3ActorData* m_actorToMorphemeMap;
-  static uint32_t m_actorMapRefCount;
+  static BodyToPhysicsRigKarmaBodyData* m_bodyToMorphemeMap;
+  static uint32_t m_bodyMapRefCount;
 };
 
 } // namespace MR
 
 //----------------------------------------------------------------------------------------------------------------------
-#endif // MR_PHYSICS_RIG_PHYSX3JOINTED_H
+#endif // MR_PHYSICS_RIG_KARMA_H
 //----------------------------------------------------------------------------------------------------------------------

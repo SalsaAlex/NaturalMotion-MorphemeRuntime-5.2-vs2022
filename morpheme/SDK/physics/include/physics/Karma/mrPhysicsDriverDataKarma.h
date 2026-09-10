@@ -12,19 +12,19 @@
 #ifdef _MSC_VER
 #pragma once
 #endif
-#ifndef MR_PHYSICS_DRIVER_DATA_PHYSX3_H
-#define MR_PHYSICS_DRIVER_DATA_PHYSX3_H
+#ifndef MR_PHYSICS_DRIVER_DATA_KARMA_H
+#define MR_PHYSICS_DRIVER_DATA_KARMA_H
 //----------------------------------------------------------------------------------------------------------------------
 #include "physics/mrPhysicsRigDef.h"
-#include "physics/PhysX3/mrPhysX3.h"
+#include "physics/Karma/mrKarma.h"
 //----------------------------------------------------------------------------------------------------------------------
 
 namespace MR
 {
 //----------------------------------------------------------------------------------------------------------------------
-// PhysicsShapeDriverDataPhysX3
+// PhysicsShapeDriverDataKarma
 //----------------------------------------------------------------------------------------------------------------------
-struct PhysicsShapeDriverDataPhysX3 : public PhysicsDriverData
+struct PhysicsShapeDriverDataKarma : public PhysicsDriverData
 {
   void locate();
   void dislocate();
@@ -34,34 +34,23 @@ struct PhysicsShapeDriverDataPhysX3 : public PhysicsDriverData
 };
 
 //----------------------------------------------------------------------------------------------------------------------
-// PhysicsMaterialDriverDataPhysX3
+// PhysicsMaterialDriverDataKarma
 //----------------------------------------------------------------------------------------------------------------------
-struct PhysicsMaterialDriverDataPhysX3 : public PhysicsDriverData
+struct PhysicsMaterialDriverDataKarma : public PhysicsDriverData
 {
   void locate();
   void dislocate();
 
   float                       m_dynamicFriction;
-  physx::PxCombineMode::Enum  m_frictionCombineMode;
-  physx::PxCombineMode::Enum  m_restitutionCombineMode;
+  /*physx::PxCombineMode::Enum*/int  m_frictionCombineMode;
+  /*physx::PxCombineMode::Enum*/int  m_restitutionCombineMode;
   uint32_t                    m_disableStrongFriction;
 };
 
 //----------------------------------------------------------------------------------------------------------------------
-// PhysicsActorDriverDataPhysX3
+// PhysicsBodyDriverDataKarma
 //----------------------------------------------------------------------------------------------------------------------
-struct PhysicsActorDriverDataPhysX3 : public PhysicsDriverData
-{
-  void locate();
-  void dislocate();
-
-  float m_maxContactOffsetIncrease;
-};
-
-//----------------------------------------------------------------------------------------------------------------------
-// PhysicsBodyDriverDataPhysX3
-//----------------------------------------------------------------------------------------------------------------------
-struct PhysicsBodyDriverDataPhysX3 : public PhysicsDriverData
+struct PhysicsBodyDriverDataKarma : public PhysicsDriverData
 {
   void locate();
   void dislocate();
@@ -73,9 +62,9 @@ struct PhysicsBodyDriverDataPhysX3 : public PhysicsDriverData
 };
 
 //----------------------------------------------------------------------------------------------------------------------
-// PhysicsJointDriverDataPhysX3
+// PhysicsJointDriverDataKarma
 //----------------------------------------------------------------------------------------------------------------------
-struct PhysicsJointDriverDataPhysX3 : public PhysicsDriverData
+struct PhysicsJointDriverDataKarma : public PhysicsDriverData
 {
   void locate();
   void dislocate();
@@ -106,39 +95,39 @@ struct PhysicsJointDriverDataPhysX3 : public PhysicsDriverData
 };
 
 //----------------------------------------------------------------------------------------------------------------------
-/// \brief Locates all PhysX3 driver data for a PhysicsRigDef, this must be called after PhysicsRigDef::locate.
+/// \brief Locates all Karma driver data for a PhysicsRigDef, this must be called after PhysicsRigDef::locate.
 //----------------------------------------------------------------------------------------------------------------------
-bool locateDriverDataPhysX3(PhysicsRigDef* physicsRigDef);
+bool locateDriverDataKarma(PhysicsRigDef* physicsRigDef);
 
 //----------------------------------------------------------------------------------------------------------------------
-/// \brief Dislocates all PhysX3 driver data for a PhysicsRigDef, this must be called before PhysicsRigDef::dislocate.
+/// \brief Dislocates all Karma driver data for a PhysicsRigDef, this must be called before PhysicsRigDef::dislocate.
 //----------------------------------------------------------------------------------------------------------------------
-bool dislocateDriverDataPhysX3(PhysicsRigDef* physicsRigDef);
+bool dislocateDriverDataKarma(PhysicsRigDef* physicsRigDef);
 
 //----------------------------------------------------------------------------------------------------------------------
 // Inline implementations
 //----------------------------------------------------------------------------------------------------------------------
 
 //----------------------------------------------------------------------------------------------------------------------
-// PhysicsShapeDriverDataPhysX3
+// PhysicsShapeDriverDataKarma
 //----------------------------------------------------------------------------------------------------------------------
-inline void PhysicsShapeDriverDataPhysX3::locate()
+inline void PhysicsShapeDriverDataKarma::locate()
 {
   NMP::endianSwap(m_restOffset);
   NMP::endianSwap(m_contactOffset);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-inline void PhysicsShapeDriverDataPhysX3::dislocate()
+inline void PhysicsShapeDriverDataKarma::dislocate()
 {
   NMP::endianSwap(m_restOffset);
   NMP::endianSwap(m_contactOffset);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-// PhysicsMaterialDriverDataPhysX3
+// PhysicsMaterialDriverDataKarma
 //----------------------------------------------------------------------------------------------------------------------
-inline void PhysicsMaterialDriverDataPhysX3::locate()
+inline void PhysicsMaterialDriverDataKarma::locate()
 {
   NMP::endianSwap(m_dynamicFriction);
   NMP::endianSwap(m_frictionCombineMode);
@@ -147,7 +136,7 @@ inline void PhysicsMaterialDriverDataPhysX3::locate()
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-inline void PhysicsMaterialDriverDataPhysX3::dislocate()
+inline void PhysicsMaterialDriverDataKarma::dislocate()
 {
   NMP::endianSwap(m_dynamicFriction);
   NMP::endianSwap(m_frictionCombineMode);
@@ -156,23 +145,9 @@ inline void PhysicsMaterialDriverDataPhysX3::dislocate()
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-// PhysicsActorDriverDataPhysX3
+// PhysicsBodyDriverDataKarma
 //----------------------------------------------------------------------------------------------------------------------
-inline void PhysicsActorDriverDataPhysX3::locate()
-{
-  NMP::endianSwap(m_maxContactOffsetIncrease);
-}
-
-//----------------------------------------------------------------------------------------------------------------------
-inline void PhysicsActorDriverDataPhysX3::dislocate()
-{
-  NMP::endianSwap(m_maxContactOffsetIncrease);
-}
-
-//----------------------------------------------------------------------------------------------------------------------
-// PhysicsBodyDriverDataPhysX3
-//----------------------------------------------------------------------------------------------------------------------
-inline void PhysicsBodyDriverDataPhysX3::locate()
+inline void PhysicsBodyDriverDataKarma::locate()
 {
   NMP::endianSwap(m_maxAngularVelocity);
   NMP::endianSwap(m_inertiaSphericalisation);
@@ -181,7 +156,7 @@ inline void PhysicsBodyDriverDataPhysX3::locate()
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-inline void PhysicsBodyDriverDataPhysX3::dislocate()
+inline void PhysicsBodyDriverDataKarma::dislocate()
 {
   NMP::endianSwap(m_maxAngularVelocity);
   NMP::endianSwap(m_inertiaSphericalisation);
@@ -190,21 +165,21 @@ inline void PhysicsBodyDriverDataPhysX3::dislocate()
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-// PhysicsJointDriverDataPhysX3
+// PhysicsJointDriverDataKarma
 //----------------------------------------------------------------------------------------------------------------------
-inline void PhysicsJointDriverDataPhysX3::locate()
+inline void PhysicsJointDriverDataKarma::locate()
 {
   endianSwap();
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-inline void PhysicsJointDriverDataPhysX3::dislocate()
+inline void PhysicsJointDriverDataKarma::dislocate()
 {
   endianSwap();
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-inline void PhysicsJointDriverDataPhysX3::endianSwap()
+inline void PhysicsJointDriverDataKarma::endianSwap()
 {
   NMP::endianSwap(m_twistDriveDamping);
   NMP::endianSwap(m_twistDriveSpring);
@@ -230,5 +205,5 @@ inline void PhysicsJointDriverDataPhysX3::endianSwap()
 } // namespace MR
 
 //----------------------------------------------------------------------------------------------------------------------
-#endif // MR_PHYSICS_DRIVER_DATA_PHYSX3_H
+#endif // MR_PHYSICS_DRIVER_DATA_KARMA_H
 //----------------------------------------------------------------------------------------------------------------------

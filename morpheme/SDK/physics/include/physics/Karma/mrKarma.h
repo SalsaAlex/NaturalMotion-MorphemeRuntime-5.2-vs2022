@@ -12,8 +12,8 @@
 #ifdef _MSC_VER
   #pragma once
 #endif
-#ifndef MR_PHYSX_H
-#define MR_PHYSX_H
+#ifndef MR_KARMA_H
+#define MR_KARMA_H
 
 // Define this to enable attempted recovery from PhysX making the character explode. Simply resets
 // the parts to the origin! Just do it on PC so consoles remain uncluttered for profiling.
@@ -21,231 +21,107 @@
   #define RECOVER_FROM_ERRORS
 #endif
 
-#define USE_PHYSX_SWEEPS_FOR_CHARACTERx // See MORPH-9039
-
 #include "NMPlatform/NMPlatform.h"
 #include "NMPlatform/NMVector3.h"
 #include "NMPlatform/NMMatrix34.h"
 #include "NMPlatform/NMQuat.h"
-#include "mrPhysX3Includes.h"
+
+#include <Mst/Mst.h>
+#include <MeGlobals/MeMath.h>
+
 
 namespace MR
 {
 
+    //MeQuaternions are wxyz
+
 //----------------------------------------------------------------------------------------------------------------------
-static inline physx::PxVec3 nmVector3ToPxVec3(const NMP::Vector3& v)
+static inline void nmVector3ToMeVector3(const NMP::Vector3& vin, MeVector3& vout)
 {
-  return physx::PxVec3(v.x, v.y, v.z);
+    MeVector3Copy(vout, vin.getPtr());
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-static inline NMP::Vector3 nmPxVec3ToVector3(const physx::PxVec3& v)
+static inline NMP::Vector3 nmMeVector3ToVector3(const MeVector3& v)
 {
-  return NMP::Vector3(v.x, v.y, v.z);
+  return NMP::Vector3(v[0], v[1], v[2]);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-static inline physx::PxExtendedVec3 nmVector3ToPxExtendedVec3(const NMP::Vector3& v)
+static inline void nmQuatToMeQuaternion(const NMP::Quat& qin, MeVector4& qout)
 {
-  return physx::PxExtendedVec3(v.x, v.y, v.z);
+    MeQuaternionSet(qout, qin.w, qin.x, qin.y, qin.z);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-static inline NMP::Vector3 nmPxExtendedVec3ToVector3(const physx::PxExtendedVec3& v)
+static inline NMP::Quat nmMeQuaternionToQuat(const MeVector4& q)
 {
-  return NMP::Vector3((float) v.x, (float) v.y, (float) v.z);
-}
-
-//----------------------------------------------------------------------------------------------------------------------
-static inline physx::PxQuat nmQuatToPxQuat(const NMP::Quat& q)
-{
-  return physx::PxQuat(q.x, q.y, q.z, q.w);
-}
-
-//----------------------------------------------------------------------------------------------------------------------
-static inline NMP::Quat nmPxQuatToQuat(const physx::PxQuat& q)
-{
-  return NMP::Quat(q.x, q.y, q.z, q.w);
+    return NMP::Quat(q[1], q[2], q[3], q[0]);
 }
 //----------------------------------------------------------------------------------------------------------------------
-static inline NMP::Matrix34 nmPxTransformToNmMatrix34(const physx::PxTransform& nxT)
+static inline NMP::Matrix34 nmMeMatrix4ToNmMatrix34(const MeMatrix4& tm)
 {
+  MeVector4 meq;
+  MeVector3 mep;
   NMP::Quat quat;
-  quat.setXYZW(nxT.q.x, nxT.q.y, nxT.q.z, nxT.q.w);
   NMP::Matrix34 m;
+
+  MeQuaternionFromTM(meq, tm);
+
+  quat = nmMeQuaternionToQuat(meq);
   m.fromQuat(quat);
-  m.translation().set(nxT.p.x, nxT.p.y, nxT.p.z);
+  m.translation().set(tm[3][0], tm[3][1], tm[3][2]);
   return m;
 }
 //----------------------------------------------------------------------------------------------------------------------
-static inline physx::PxTransform nmMatrix34ToPxTransform(const NMP::Matrix34& m)
+static inline void nmMatrix34ToMeMatrix4(const NMP::Matrix34& min, MeMatrix4& mout)
 {
-  NMP::Quat quat = m.toQuat();
-  physx::PxTransform t;
-  t.p = nmVector3ToPxVec3(m.translation());
-  t.q = physx::PxQuat(quat.x, quat.y, quat.z, quat.w);
-  return t;
+  MeVector4 meq;
+  NMP::Quat quat = min.toQuat();
+  NMP::Vector3 pos = min.translation();
+
+  nmQuatToMeQuaternion(quat, meq);
+
+  MeMatrix4TMSetRotationFromQuaternion(mout, meq);
+  MeMatrix4TMSetPosition(mout, pos.x, pos.y, pos.z);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-static inline physx::PxTransform getActorTransform(const physx::PxActor& actor)
+static inline void getBodyTransform(const MdtBodyID& body, MeMatrix4& mout)
 {
-  if (actor.is<physx::PxRigidActor>())
-    return actor.is<physx::PxRigidActor>()->getGlobalPose();
-  return physx::PxTransform();
+  MdtBodyGetTransform(body, mout);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-static inline physx::PxTransform getCOMGlobalPose(const physx::PxActor& actor)
+static inline void getCOMGlobalPose(const MdtBodyID& body, MeMatrix4& mout)
 {
-  const physx::PxRigidBody* body = actor.is<physx::PxRigidBody>();
-  if (body)
-    return body->getGlobalPose() * body->getCMassLocalPose();
-  else
-    return actor.is<physx::PxRigidActor>()->getGlobalPose();
+  MeMatrix4Ptr ptr = MdtBodyGetCenterOfMassTransformPtr(body);
+  MeMatrix4Copy(ptr, mout);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-static inline physx::PxVec3 getLinearVelocity(const physx::PxActor& actor)
+static inline void getLinearVelocity(const MdtBodyID& body, MeVector3& vout)
 {
-  const physx::PxRigidBody* body = actor.is<physx::PxRigidBody>();
-  if (body)
-    return body->getLinearVelocity();
-  else
-    return physx::PxVec3(0,0,0);
+  MdtBodyGetLinearVelocity(body, vout);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-static inline physx::PxVec3 getAngularVelocity(const physx::PxActor& actor)
+static inline void getAngularVelocity(const MdtBodyID& body, MeVector3& vout)
 {
-  const physx::PxRigidBody* body = actor.is<physx::PxRigidBody>();
-  if (body)
-    return body->getAngularVelocity();
-  else
-    return physx::PxVec3(0,0,0);
+  MdtBodyGetAngularVelocity(body, vout);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-static inline physx::PxVec3 getPointVelocity(const physx::PxActor &actor, const physx::PxVec3 &point)
+static inline void getPointVelocity(const MdtBodyID& body, MeVector3& point)
 {
-  physx::PxVec3 rpoint = point - getCOMGlobalPose(actor).p;
+  MeVector3 rpoint, compos, velocity, angvel, temp;
+  MdtBodyGetCenterOfMassPosition(body, compos);
+  MeVector3Subtract(rpoint, point, compos);
 
-  physx::PxVec3 velocity;
-  velocity = getLinearVelocity(actor);
-  velocity += getAngularVelocity(actor).cross(rpoint);
-
-  return velocity;
-}
-
-//----------------------------------------------------------------------------------------------------------------------
-static inline physx::PxTransform getShapeGlobalPose(const physx::PxShape& shape)
-{
-  return getActorTransform((physx::PxActor&)*shape.getActor()) * shape.getLocalPose();
-}
-
-//----------------------------------------------------------------------------------------------------------------------
-// Aux for
-// getFilterInfo()
-//
-static inline void setFilterObjectAttributeType(physx::PxFilterObjectAttributes& attr, physx::PxFilterObjectType::Enum type)
-{
-  NMP_ASSERT((attr & (physx::PxFilterObjectType::eMAX_TYPE_COUNT-1)) == 0);
-  attr |= type;
-}
-
-//----------------------------------------------------------------------------------------------------------------------
-// Aux for
-// getFilterInfo()
-//
-static inline bool hasTriggerFlags(physx::PxShapeFlags flags)  { 
-  return flags & physx::PxShapeFlag::eTRIGGER_SHAPE ? true : false;
-}
-
-//----------------------------------------------------------------------------------------------------------------------
-// Extracts filter data for the given shape in the format required for the physx filter shader callback.
-static inline void getFilterInfo(
-  const physx::PxShape* const shape,
-  physx::PxFilterObjectAttributes& filterAttr,
-  physx::PxFilterData& filterData)
-{
-  filterAttr = 0;
-  physx::PxShapeFlags flags = shape->getFlags();
-
-  if (hasTriggerFlags(flags))
-  {
-    filterAttr |= physx::PxFilterObjectFlag::eTRIGGER;
-  }
-
-  physx::PxActor* actor = shape->getActor();
-  NMP_ASSERT(actor);
-
-  physx::PxRigidDynamic* rigidDynamicActor = actor->is<physx::PxRigidDynamic>();
-  if (rigidDynamicActor)
-  {
-    if (!rigidDynamicActor->is<physx::PxArticulationLink>())
-    {
-      if (rigidDynamicActor->getRigidBodyFlags() & physx::PxRigidBodyFlag::eKINEMATIC)
-      {
-        filterAttr |= physx::PxFilterObjectFlag::eKINEMATIC;
-      }
-
-      setFilterObjectAttributeType(filterAttr, physx::PxFilterObjectType::eRIGID_DYNAMIC);
-    }
-    else
-    {
-      setFilterObjectAttributeType(filterAttr, physx::PxFilterObjectType::eARTICULATION);
-    }
-  }
-  else
-  {
-    setFilterObjectAttributeType(filterAttr, physx::PxFilterObjectType::eRIGID_STATIC);
-  }
-
-  filterData = shape->getSimulationFilterData();
-}
-
-//----------------------------------------------------------------------------------------------------------------------
-// Function gets the custom collision filter shader in use for scene obtained from shape pointer.
-static inline physx::PxSimulationFilterShader getSimulationFilterShaderFromShape(const physx::PxShape* const shape)
-{
-  const physx::PxActor* const actor = shape->getActor();
-  NMP_ASSERT(actor);
-  const physx::PxScene* const pxScene = actor->getScene();
-  NMP_ASSERT(pxScene);
-  return (pxScene->getFilterShader());
-}
-
-//----------------------------------------------------------------------------------------------------------------------
-// Filter shape by invoking filter shader function with client mask i.e. compare shape test group against client ignore group.
-static inline bool applyFilterShader(const physx::PxShape* const shape, const physx::PxFilterData* const userFilterData)
-{
-  NMP_ASSERT(shape);
-  NMP_ASSERT(userFilterData);
-
-  physx::PxFilterObjectAttributes userFilterAttribs = physx::PxFilterObjectType::eUNDEFINED;
-  physx::PxFilterData shapeFilterData;
-  physx::PxFilterObjectAttributes shapeFilterAttribs = 0;
-
-  MR::getFilterInfo(shape, shapeFilterAttribs, shapeFilterData);
-
-  // Other args required by the api.
-  physx::PxPairFlags pairFlags;
-  const void* constantBlock = 0;
-  const physx::PxU32 constantBlockSize = 32;
-
-  physx::PxFilterFlags filterFlags = MR::getSimulationFilterShaderFromShape(shape)(
-    userFilterAttribs,
-    *userFilterData,
-
-    shapeFilterAttribs,
-    shapeFilterData, // Obtained from shape->getSimulationFilterData();
-
-    // Other args required by the api.
-    pairFlags,
-    constantBlock,
-    constantBlockSize);
-
-  return (filterFlags == physx::PxFilterFlag::eDEFAULT);
+  getLinearVelocity(body, velocity);
+  getAngularVelocity(body, angvel);
+  MeVector3Cross(temp, angvel, rpoint);
+  MeVector3Add(point, velocity, temp);
 }
 
 }

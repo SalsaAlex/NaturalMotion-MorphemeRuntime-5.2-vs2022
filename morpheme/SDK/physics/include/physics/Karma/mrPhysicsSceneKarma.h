@@ -45,12 +45,12 @@ public:
   //----------------------------------------------------------------------
   // Functions that the application should call at the appropriate times
   //----------------------------------------------------------------------
-  PhysicsSceneKarma(physx::PxScene* physXScene = 0);
+  PhysicsSceneKarma(MdtWorldID karmaScene = 0);
 
   virtual ~PhysicsSceneKarma();
 
-  /// Allow setting the PhysX scene in case it's not possible to pass it in in the constructor
-  void setPhysXScene(physx::PxScene* physXScene);
+  /// Allow setting the Karma scene in case it's not possible to pass it in in the constructor
+  void setKarmaScene(MdtWorldID karmaScene);
 
   //----------------------------------------------------------------------
   // Functions that the application implement unless the default implementation is OK
@@ -78,35 +78,33 @@ public:
     float               distToCheck) const NM_OVERRIDE;
 
   /// Returns the gravity in the physics simulation.
-  /// Default implementation returns the PhysX scene gravity
+  /// Default implementation returns the Karma scene gravity
   NMP::Vector3 getGravity() NM_OVERRIDE;
 
   /// Sets the gravity used in the physics simulation
-  /// Default implementation sets the PhysX scene gravity
+  /// Default implementation sets the Karma scene gravity
   void setGravity(const NMP::Vector3& gravity) NM_OVERRIDE;
 
   /// Collides a ray against the environment. Returns true if there was a hit, and fills in
   /// raycastHit.
-  /// See PhysX documentation for information on the ownerClientID and clientBehaviourBits
   virtual bool rayCollide(
     physx::PxRaycastHit& raycastHit,
     const NMP::Vector3&  position, 
     const NMP::Vector3&  direction, 
     float                distance, 
-    uint32_t             collisionIgnoreMask,
-    physx::PxClientID    ownerClientID) const;
+    uint32_t             collisionIgnoreMask) const;
 
 public:
   //----------------------------------------------------------------------
   // Functions below here are primarily for use of the morpheme runtime
   //----------------------------------------------------------------------
 
-  /// Allow access to the PhysX scene for situations where it's really awkward to avoid it.
-  physx::PxScene* getPhysXScene() { return m_physXScene; };
-  const physx::PxScene* getPhysXScene() const { return m_physXScene; };
+  /// Allow access to the Karma scene for situations where it's really awkward to avoid it.
+  MdtWorldID getKarmaScene() { return m_karmaScene; };
+  const MdtWorldID getKarmaScene() const { return m_karmaScene; };
 
 private:
-  physx::PxScene* m_physXScene;
+  MdtWorldID m_karmaScene;
 
 #ifdef NM_HOST_64_BIT
   uint32_t pad[2];
@@ -117,32 +115,32 @@ private:
 
 #define INITIAL_SHAPEMAP_SIZE 256
 //----------------------------------------------------------------------------------------------------------------------
-/// \struct PhysXPerShapeData
+/// \struct KarmaPerBodyData
 ///
-/// Per-shape data that is needed on physics objects if Euphoria is being used
+/// Per-body data that is needed on physics objects if Euphoria is being used
 //----------------------------------------------------------------------------------------------------------------------
-struct PhysXPerShapeData
+struct KarmaPerBodyData
 {
   static void initialiseMap()
   {
-    NMP_ASSERT_MSG(s_mapAllocator == NULL && s_shapeToDataMap == NULL, "PhysXPerShapeData map already initialised.");
+    NMP_ASSERT_MSG(s_mapAllocator == NULL && s_bodyToDataMap == NULL, "KarmaPerBodyData map already initialised.");
 
     NMP::Memory::Resource resource = NMPMemoryAllocateFromFormat(NMP::HeapAllocator::getMemoryRequirements());
     s_mapAllocator = NMP::HeapAllocator::init(resource);
 
-    NMP::Memory::Format mapFormat(sizeof(ShapeToDataMap));
+    NMP::Memory::Format mapFormat(sizeof(BodyToDataMap));
     NMP::Memory::Resource mapResource = NMPMemoryAllocateFromFormat(mapFormat);
-    s_shapeToDataMap = ShapeToDataMap::init(mapResource, INITIAL_SHAPEMAP_SIZE, s_mapAllocator);
+    s_bodyToDataMap = BodyToDataMap::init(mapResource, INITIAL_SHAPEMAP_SIZE, s_mapAllocator);
     NMP_ASSERT(mapResource.format.size == 0);
   }
 
   static void destroyMap()
   {
-    if (s_shapeToDataMap)
+    if (s_bodyToDataMap)
     {
-      s_shapeToDataMap->~ShapeToDataMap();
-      NMP::Memory::memFree(s_shapeToDataMap);
-      s_shapeToDataMap = NULL;
+      s_bodyToDataMap->~BodyToDataMap();
+      NMP::Memory::memFree(s_bodyToDataMap);
+      s_bodyToDataMap = NULL;
     }
 
     if (s_mapAllocator)
@@ -154,35 +152,35 @@ struct PhysXPerShapeData
     }
   }
 
-  static PhysXPerShapeData* create(physx::PxShape* shape)
+  static KarmaPerBodyData* create(MdtBodyID body)
   {
-    if (!s_shapeToDataMap)
+    if (!s_bodyToDataMap)
       return 0;
-    PhysXPerShapeData* data = (PhysXPerShapeData*) NMPMemoryAlloc(sizeof(PhysXPerShapeData));
+    KarmaPerBodyData* data = (KarmaPerBodyData*) NMPMemoryAlloc(sizeof(KarmaPerBodyData));
     NMP_ASSERT(data);
-    new (data) PhysXPerShapeData(shape);
+    new (data) KarmaPerBodyData(body);
     return data;
   }
 
-  static void destroy(PhysXPerShapeData* data, physx::PxShape* shape)
+  static void destroy(KarmaPerBodyData* data, MdtBodyID body)
   {
-    if (!s_shapeToDataMap)
+    if (!s_bodyToDataMap)
       return;
     if (!data)
       return;
-    if (shape)
+    if (body)
     {
-      s_shapeToDataMap->erase(shape);
+      s_bodyToDataMap->erase(body);
     }
     NMP::Memory::memFree(data);
   }
 
-  static PhysXPerShapeData* getFromShape(physx::PxShape* shape)
+  static KarmaPerBodyData* getFromBody(MdtBodyID body)
   {
-    if (!s_shapeToDataMap)
+    if (!s_bodyToDataMap)
       return 0;
-    PhysXPerShapeData* pVal = 0;
-    s_shapeToDataMap->find(shape, &pVal);
+    KarmaPerBodyData* pVal = 0;
+    s_bodyToDataMap->find(body, &pVal);
     return pVal;
   }
 
@@ -193,212 +191,214 @@ struct PhysXPerShapeData
   int32_t m_dataIndex; // Index into the array of EA objects
 
 private:
-  typedef NMP::hash_map<physx::PxShape*, PhysXPerShapeData*>  ShapeToDataMap;
+  typedef NMP::hash_map<MdtBodyID, KarmaPerBodyData*>  BodyToDataMap;
 
-  PhysXPerShapeData(physx::PxShape* shape) : m_dataIndex(0)
+  KarmaPerBodyData(MdtBodyID body) : m_dataIndex(0)
   {
-    NMP_ASSERT(getFromShape(shape) == 0);
-    s_shapeToDataMap->insert(shape, this);
+    NMP_ASSERT(getFromBody(body) == 0);
+    s_bodyToDataMap->insert(body, this);
 #if defined(MR_OUTPUT_DEBUGGING)
     m_debugColour.setToZero();
 #endif
   }
 
-  static ShapeToDataMap*      s_shapeToDataMap;
+  static BodyToDataMap*      s_bodyToDataMap;
   static NMP::HeapAllocator*  s_mapAllocator;
 };
 
 
-/// returns the actor tm
-void getActorGlobalPoseTM(const physx::PxActor& actor, NMP::Matrix34& actorToWorld);
-// sets the actor TM - This method instantaneously changes the actor space to world space transformation.
-void setActorGlobalPoseTM(physx::PxActor& actor, const NMP::Matrix34& actorToWorld);
-/// applies an impulse to the point on the actor: impulse and position coordinates are relative and wrt global frame
-void addImpulseToActor(physx::PxActor& actor, const NMP::Vector3 &impulse, const NMP::Vector3 &position, float torqueMultiplier = 1.0f);
-/// applies an impulse to the point on the actor: impulse and position coordinates are relative and wrt actor frame
-void addLocalImpulseAtLocalPosToActor(physx::PxActor& actor, const NMP::Vector3 &impulse, const NMP::Vector3 &position, float torqueMultiplier = 1.0f);
-/// applies a force to the point on the actor: force and position coordinates are wrt global frame
-void addForceToActor(physx::PxActor& actor, const NMP::Vector3 &force, const NMP::Vector3 &position);
-/// applies a force to the actor: force and is in the global frame
-void addForceToActor(physx::PxActor& actor, const NMP::Vector3 &force);
-/// applies pure linear impulse (i.e. as if to actor centre of mass): impulse coordinates wrt global frame
-void addImpulseToActor(physx::PxActor& actor, const NMP::Vector3& impulse);
+/// returns the body tm
+void getBodyGlobalPoseTM(const MdtBodyID body, NMP::Matrix34& bodyToWorld);
+// sets the body TM - This method instantaneously changes the body space to world space transformation.
+void setBodyGlobalPoseTM(MdtBodyID body, const NMP::Matrix34& bodyToWorld);
+/// applies an impulse to the point on the body: impulse and position coordinates are relative and wrt global frame
+void addImpulseToBody(MdtBodyID body, const NMP::Vector3 &impulse, const NMP::Vector3 &position, float torqueMultiplier = 1.0f);
+/// applies an impulse to the point on the body: impulse and position coordinates are relative and wrt body frame
+void addLocalImpulseAtLocalPosToBody(MdtBodyID body, const NMP::Vector3 &impulse, const NMP::Vector3 &position, float torqueMultiplier = 1.0f);
+/// applies a force to the point on the body: force and position coordinates are wrt global frame
+void addForceToBody(MdtBodyID body, const NMP::Vector3 &force, const NMP::Vector3 &position);
+/// applies a force to the body: force and is in the global frame
+void addForceToBody(MdtBodyID body, const NMP::Vector3 &force);
+/// applies pure linear impulse (i.e. as if to body centre of mass): impulse coordinates wrt global frame
+void addImpulseToBody(MdtBodyID body, const NMP::Vector3& impulse);
 /// applies a pure torque (i.e. as if via a couple): torque coordinates wrt global frame
-void addTorqueToActor(physx::PxActor& actor, const NMP::Vector3& torque);
+void addTorqueToBody(MdtBodyID body, const NMP::Vector3& torque);
 /// applies a pure torqueImpulse (i.e. as if via a couple): torqueImpulse coordinates wrt global frame
-void addTorqueImpulseToActor(physx::PxActor& actor, const NMP::Vector3& torqueImpulse);
+void addTorqueImpulseToBody(MdtBodyID body, const NMP::Vector3& torqueImpulse);
 
-/// applies an acceleration to the actor - accel is in the global frame
-void addAccelerationToActor(physx::PxActor& actor, const NMP::Vector3 &accel);
+/// applies an acceleration to the body - accel is in the global frame
+void addAccelerationToBody(MdtBodyID body, const NMP::Vector3 &accel);
 
 /// Applies a velocity change at the world space point, with an optional multiplier for the angular amount
-void addVelocityChangeToActor(physx::PxActor& actor, const NMP::Vector3& velChange, const NMP::Vector3& worldPos, float angularMultiplier = 1.0f);
+void addVelocityChangeToBody(MdtBodyID body, const NMP::Vector3& velChange, const NMP::Vector3& worldPos, float angularMultiplier = 1.0f);
 /// Applies a linear velocity change
-void addLinearVelocityChangeToActor(physx::PxActor& actor, const NMP::Vector3& velChange);
+void addLinearVelocityChangeToBody(MdtBodyID body, const NMP::Vector3& velChange);
 /// Applies an angular velocity change
-void addAngularVelocityChangeToActor(physx::PxActor& actor, const NMP::Vector3& angularVelChange);
+void addAngularVelocityChangeToBody(MdtBodyID body, const NMP::Vector3& angularVelChange);
 /// Applies an angular acceleration
-void addAngularAccelerationToActor(physx::PxActor& actor, const NMP::Vector3& angularAccel);
+void addAngularAccelerationToBody(MdtBodyID body, const NMP::Vector3& angularAccel);
 
 /// aux used to convert position from actorlocal to world frame
-void actorToWorldPoint(const physx::PxActor * actor, const NMP::Vector3& xLocal, NMP::Vector3& xWorld);
+void bodyToWorldPoint(const MdtBodyID body, const NMP::Vector3& xLocal, NMP::Vector3& xWorld);
 /// aux used to convert normal from actorlocal to world frame
-void actorToWorldNormal(const physx::PxActor * actor, const NMP::Vector3& nLocal, NMP::Vector3& nWorld);
+void bodyToWorldNormal(const MdtBodyID body, const NMP::Vector3& nLocal, NMP::Vector3& nWorld);
 /// aux to convert actor local direction and point of application eg. of an impulse
-void actorToWorldImpulse(physx::PxActor* actor, const NMP::Vector3 &dirL, const NMP::Vector3 &posL, NMP::Vector3 &dirW, NMP::Vector3 &posW);
+void bodyToWorldImpulse(MdtBodyID body, const NMP::Vector3 &dirL, const NMP::Vector3 &posL, NMP::Vector3 &dirW, NMP::Vector3 &posW);
 // aux used to convert normal from world to actorlocal frame
-void worldToActorNormal(const physx::PxActor * actor, const NMP::Vector3& nWorld, NMP::Vector3& nLocal);
+void worldToBodyNormal(const MdtBodyID body, const NMP::Vector3& nWorld, NMP::Vector3& nLocal);
 // aux used to convert position from world to actorlocal frame
-void worldToActorPoint(const physx::PxActor * actor, const NMP::Vector3& xWorld, NMP::Vector3& xLocal);
+void worldToBodyPoint(const MdtBodyID body, const NMP::Vector3& xWorld, NMP::Vector3& xLocal);
 
-/// returns the mass frame of the actor
-NMP::Matrix34 getActorCOMTM(const physx::PxActor* actor);
-/// returns the centre of mass position of the actor
-NMP::Vector3 getActorCOMPos(const physx::PxActor* actor);
-/// returns the angular velocity of the actor
-NMP::Vector3 getActorAngVelW(const physx::PxActor* actor);
-/// returns the linear velocity of the actor
-NMP::Vector3 getActorLinVelW(const physx::PxActor* actor);
+/// returns the mass frame of the body
+NMP::Matrix34 getBodyCOMTM(const MdtBodyID body);
+/// returns the centre of mass position of the body
+NMP::Vector3 getBodyCOMPos(const MdtBodyID body);
+/// returns the angular velocity of the body
+NMP::Vector3 getBodyAngVelW(const MdtBodyID body);
+/// returns the linear velocity of the body
+NMP::Vector3 getBodyLinVelW(const MdtBodyID body);
 /// returns world frame actor inertia matrix
-NMP::Matrix34 getActorInertiaWorld(const physx::PxActor* actor);
-/// returns the actor mass, or 0 if it's not dynamic
-float getActorMass(const physx::PxActor *actor);
+NMP::Matrix34 getBodyInertiaWorld(const MdtBodyID body);
+/// returns the body mass, or 0 if it's not dynamic
+float getBodyMass(const MdtBodyID body);
 
-/// zeros the linear velocity of the actor
-void setActorLinVelW(physx::PxActor& actor, const NMP::Vector3 &accel);
-/// zeros the angular velocity of the actor
-void setActorAngVelW(physx::PxActor& actor, const NMP::Vector3 &accel);
+/// zeros the linear velocity of the body
+void setBodyLinVelW(MdtBodyID body, const NMP::Vector3 &accel);
+/// zeros the angular velocity of the body
+void setBodyAngVelW(MdtBodyID body, const NMP::Vector3 &accel);
 
 //----------------------------------------------------------------------------------------------------------------------
 // inline functions
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE void setActorLinVelW(physx::PxActor& actor, const NMP::Vector3 &v)
+NM_INLINE void setBodyLinVelW(MdtBodyID body, const NMP::Vector3 &v)
 {
-  physx::PxRigidBody* rigidBody = actor.is<physx::PxRigidBody>();
-  rigidBody->setLinearVelocity(MR::nmVector3ToPxVec3(v));
+  MdtBodySetLinearVelocity(body, v.x, v.y, v.z);
 }
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE void setActorAngVelW(physx::PxActor& actor, const NMP::Vector3 &v)
+NM_INLINE void setBodyAngVelW(MdtBodyID body, const NMP::Vector3 &v)
 {
-  physx::PxRigidBody* rigidBody = actor.is<physx::PxRigidBody>();
-  rigidBody->setAngularVelocity(MR::nmVector3ToPxVec3(v));
+  MdtBodySetAngularVelocity(body, v.x, v.y, v.z);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE NMP::Matrix34 getActorCOMTM(const physx::PxActor* actor)
+NM_INLINE NMP::Matrix34 getBodyCOMTM(const MdtBodyID body)
 {
-  const physx::PxRigidBody* rigidBody = actor->is<physx::PxRigidBody>();
-  return MR::nmPxTransformToNmMatrix34(rigidBody->getGlobalPose().transform(rigidBody->getCMassLocalPose()));
+    //  MdtBodyGetCenterOfMassRelativeTransform ?
+  MeMatrix4 tm;
+  MeMatrix4Copy(tm, MdtBodyGetCenterOfMassTransformPtr(body));
+  return MR::nmMeMatrix4ToNmMatrix34(tm);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE NMP::Vector3 getActorCOMPos(const physx::PxActor* actor)
+NM_INLINE NMP::Vector3 getBodyCOMPos(const MdtBodyID body)
 {
-  const physx::PxRigidBody* rigidBody = actor->is<physx::PxRigidBody>();
-  return MR::nmPxVec3ToVector3(rigidBody->getGlobalPose().transform(rigidBody->getCMassLocalPose().p));
+  //  MdtBodyGetCenterOfMassRelativePosition ?
+  MeVector3 pos;
+  MdtBodyGetCenterOfMassPosition(body, pos);
+  return nmMeVector3ToVector3(pos);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE void getActorGlobalPoseTM(const physx::PxActor& actor, NMP::Matrix34& actorToWorld) 
+NM_INLINE void getBodyGlobalPoseTM(const MdtBodyID body, NMP::Matrix34& bodyToWorld) 
 { 
-  if (actor.is<physx::PxRigidBody>())
-    actorToWorld = nmPxTransformToNmMatrix34(actor.is<physx::PxRigidBody>()->getGlobalPose());
+    MeMatrix4 tm;
+    MdtBodyGetTransform(body, tm);
+    bodyToWorld = MR::nmMeMatrix4ToNmMatrix34(tm);
 } 
 
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE void setActorGlobalPoseTM(physx::PxActor& actor, const NMP::Matrix34& newActorToWorld) 
+NM_INLINE void setBodyGlobalPoseTM(MdtBodyID body, const NMP::Matrix34& newbodyToWorld) 
 { 
-  if (actor.is<physx::PxRigidBody>())
-      actor.is<physx::PxRigidBody>()->setGlobalPose(nmMatrix34ToPxTransform(newActorToWorld), true);
+    MeMatrix4 tm;
+    MR::nmMatrix34ToMeMatrix4(newbodyToWorld, tm);
+    MdtBodySetTransform(body, tm);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE NMP::Vector3 getActorAngVelW(const physx::PxActor* actor)
+NM_INLINE NMP::Vector3 getBodyAngVelW(const MdtBodyID body)
 {
-  const physx::PxRigidBody* rigidBody = actor->is<physx::PxRigidBody>();
-  return MR::nmPxVec3ToVector3(rigidBody->getAngularVelocity());
+  MeVector3 angvel;
+  MdtBodyGetAngularVelocity(body, angvel);
+  return nmMeVector3ToVector3(angvel);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE NMP::Vector3 getActorLinVelW(const physx::PxActor* actor)
+NM_INLINE NMP::Vector3 getBodyLinVelW(const MdtBodyID body)
 {
-  const physx::PxRigidBody* rigidBody = actor->is<physx::PxRigidBody>();
-  return MR::nmPxVec3ToVector3(rigidBody->getLinearVelocity());
+    MeVector3 linvel;
+    MdtBodyGetLinearVelocity(body, linvel);
+    return nmMeVector3ToVector3(linvel);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE void addLinearVelocityChangeToActor(physx::PxActor& actor, const NMP::Vector3& velChange)
+NM_INLINE void addLinearVelocityChangeToBody(MdtBodyID body, const NMP::Vector3& velChange)
 {
-  if (actor.is<physx::PxRigidBody>())
-      actor.is<physx::PxRigidBody>()->addForce(nmVector3ToPxVec3(velChange), physx::PxForceMode::eVELOCITY_CHANGE);
+  //if (actor.is<physx::PxRigidBody>())
+  //    actor.is<physx::PxRigidBody>()->addForce(nmVector3ToPxVec3(velChange), physx::PxForceMode::eVELOCITY_CHANGE);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE void addAngularVelocityChangeToActor(physx::PxActor& actor, const NMP::Vector3& angularVelChange)
+NM_INLINE void addAngularVelocityChangeToBody(MdtBodyID body, const NMP::Vector3& angularVelChange)
 {
-  if (actor.is<physx::PxRigidBody>())
-      actor.is<physx::PxRigidBody>()->addTorque(nmVector3ToPxVec3(angularVelChange), physx::PxForceMode::eVELOCITY_CHANGE);
+  //if (actor.is<physx::PxRigidBody>())
+  //    actor.is<physx::PxRigidBody>()->addTorque(nmVector3ToPxVec3(angularVelChange), physx::PxForceMode::eVELOCITY_CHANGE);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE void addAngularAccelerationToActor(physx::PxActor& actor, const NMP::Vector3& angularAccel)
+NM_INLINE void addAngularAccelerationToBody(MdtBodyID body, const NMP::Vector3& angularAccel)
 {
-  if (actor.is<physx::PxRigidBody>())
-      actor.is<physx::PxRigidBody>()->addTorque(nmVector3ToPxVec3(angularAccel), physx::PxForceMode::eACCELERATION);
+  //if (actor.is<physx::PxRigidBody>())
+  //    actor.is<physx::PxRigidBody>()->addTorque(nmVector3ToPxVec3(angularAccel), physx::PxForceMode::eACCELERATION);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE void addForceToActor(physx::PxActor& actor, const NMP::Vector3 &force)
+NM_INLINE void addForceToBody(MdtBodyID body, const NMP::Vector3 &force)
 {
-  if (actor.is<physx::PxRigidBody>())
-    actor.is<physx::PxRigidBody>()->addForce(nmVector3ToPxVec3(force), physx::PxForceMode::eFORCE);
+  MdtBodyAddForce(body, force.x, force.y, force.z);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE void addAccelerationToActor(physx::PxActor& actor, const NMP::Vector3 &accel)
+NM_INLINE void addAccelerationToBody(MdtBodyID body, const NMP::Vector3 &accel)
 {
-  if (actor.is<physx::PxRigidBody>())
-    actor.is<physx::PxRigidBody>()->addForce(nmVector3ToPxVec3(accel), physx::PxForceMode::eACCELERATION);
+  //if (actor.is<physx::PxRigidBody>())
+  //  actor.is<physx::PxRigidBody>()->addForce(nmVector3ToPxVec3(accel), physx::PxForceMode::eACCELERATION);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE void addImpulseToActor(physx::PxActor& actor, const NMP::Vector3 &impulse)
+NM_INLINE void addImpulseToBody(MdtBodyID body, const NMP::Vector3 &impulse)
 {
-  if (actor.is<physx::PxRigidBody>())
-    actor.is<physx::PxRigidBody>()->addForce(nmVector3ToPxVec3(impulse), physx::PxForceMode::eIMPULSE);
+  MdtBodyAddImpulse(body, impulse.x, impulse.y, impulse.z);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE void addTorqueToActor(physx::PxActor& actor, const NMP::Vector3 &torque)
+NM_INLINE void addTorqueToBody(MdtBodyID body, const NMP::Vector3 &torque)
 {
-  if (actor.is<physx::PxRigidBody>())
-    actor.is<physx::PxRigidBody>()->addTorque(nmVector3ToPxVec3(torque), physx::PxForceMode::eFORCE);
+  MdtBodyAddTorque(body, torque.x, torque.y, torque.z);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE void addTorqueImpulseToActor(physx::PxActor& actor, const NMP::Vector3 &torqueImpulse)
+NM_INLINE void addTorqueImpulseToBody(MdtBodyID body, const NMP::Vector3 &torqueImpulse)
 {
-  if (actor.is<physx::PxRigidBody>())
-    actor.is<physx::PxRigidBody>()->addTorque(nmVector3ToPxVec3(torqueImpulse), physx::PxForceMode::eIMPULSE);
+  //if (actor.is<physx::PxRigidBody>())
+  //  actor.is<physx::PxRigidBody>()->addTorque(nmVector3ToPxVec3(torqueImpulse), physx::PxForceMode::eIMPULSE);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE NMP::Vector3 PhysicsScenePhysX3::getGravity() 
+NM_INLINE NMP::Vector3 PhysicsSceneKarma::getGravity() 
 {
-  return nmPxVec3ToVector3(getPhysXScene()->getGravity());
+  MeVector3 g;
+  MdtWorldGetGravity(m_karmaScene, g);
+  return nmMeVector3ToVector3(g);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-NM_INLINE float getActorMass(const physx::PxActor *actor)
+NM_INLINE float getBodyMass(const MdtBodyID body)
 {
-  if (actor->is<physx::PxRigidBody>())
-    return actor->is<physx::PxRigidBody>()->getMass();
-  else
-    return 0.0f;
+  MdtBodyGetMass(body);
 }
 
 } // namespace
 
 //----------------------------------------------------------------------------------------------------------------------
-#endif // MR_PHYSICS_SCENE_PHYSX_H
+#endif // MR_PHYSICS_SCENE_KARMA_H
 //----------------------------------------------------------------------------------------------------------------------

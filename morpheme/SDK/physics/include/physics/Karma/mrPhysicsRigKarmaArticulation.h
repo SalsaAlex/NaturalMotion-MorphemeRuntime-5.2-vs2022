@@ -12,16 +12,16 @@
 #ifdef _MSC_VER
   #pragma once
 #endif
-#ifndef MR_PHYSICS_RIG_PHYSX3ARTICULATION_H
-#define MR_PHYSICS_RIG_PHYSX3ARTICULATION_H
+#ifndef MR_PHYSICS_RIG_KARMAARTICULATION_H
+#define MR_PHYSICS_RIG_KARMAARTICULATION_H
 
 // Define this to enable aggregates, which should provide a performance gain. Sometimes it's useful
 // to disable them when investigating PhysX bugs.
 #define USE_ARTICULATION_AGGREGATE
 
 //----------------------------------------------------------------------------------------------------------------------
-#include "physics/PhysX3/mrPhysicsRigPhysX3.h"
-#include "mrPhysX3Configure.h"
+#include "physics/Karma/mrPhysicsRigKarma.h"
+#include "mrKarma.h"
 //----------------------------------------------------------------------------------------------------------------------
 
 #ifdef NM_DEBUG
@@ -33,27 +33,27 @@ class PxArticulationLinkDesc;
 namespace MR
 {
 class PhysicsRigDef;
-class PhysicsScenePhysX3;
+class PhysicsSceneKarma;
 struct PhysicsSerialisationBuffer;
 class AnimRigDef;
 
 /// Handler for articulation explosions.
 typedef void (*ArticulationExplosionHandler)(
-  class PhysicsRigPhysX3Articulation* articulation,
+  class PhysicsRigKarmaArticulation* articulation,
   NMP::Matrix34& initTM);
 
 //----------------------------------------------------------------------------------------------------------------------
-/// \class MR::PhysicsRigPhysX3Articulation
-/// \brief Container for the PhysX 3 implementation of a physics rig def.
+/// \class MR::PhysicsRigKarmaArticulation
+/// \brief Container for the Karma implementation of a physics rig def.
 //----------------------------------------------------------------------------------------------------------------------
-class PhysicsRigPhysX3Articulation : public PhysicsRigPhysX3
+class PhysicsRigKarmaArticulation : public PhysicsRigKarma
 {
   enum { MAX_NAME_SIZE = 64 };
 public:
   //--------------------------------------------------------------------------------------------------------------------
-  class PartPhysX3Articulation : public PartPhysX3
+  class PartKarmaArticulation : public PartKarma
   {
-    friend class PhysicsRigPhysX3Articulation;
+    friend class PhysicsRigKarmaArticulation;
 
   public:
 
@@ -66,10 +66,10 @@ public:
       NMP::Vector3 cachedCOMPosition;
     };
 
-    PartPhysX3Articulation(int32_t defaultCollisionMask, int32_t allowedCollisionMask);
-    PartPhysX3Articulation(const PartPhysX3Articulation& other);
-    virtual ~PartPhysX3Articulation();
-    PartPhysX3Articulation& operator=(const PartPhysX3Articulation& other);
+    PartKarmaArticulation(int32_t defaultCollisionMask, int32_t allowedCollisionMask);
+    PartKarmaArticulation(const PartKarmaArticulation& other);
+    virtual ~PartKarmaArticulation();
+    PartKarmaArticulation& operator=(const PartKarmaArticulation& other);
 
 #ifdef STORE_PART_AND_JOINT_NAMES
     const char*   getName() const { return m_name; }
@@ -123,7 +123,7 @@ public:
     void setAngVel(const NMP::Vector3 &r) NM_OVERRIDE;
     void recalcNextVel(){ m_recalcVels = true; }
 
-    /// This sets a velocity so that after the update the kinematic actor will
+    /// This sets a velocity so that after the update the kinematic body will
     /// have the desired pose - sweeps the collision shape, so is different to
     /// just setting the transform.
     void moveTo(const NMP::Matrix34 &tm)  NM_OVERRIDE { moveTo(tm, true); }
@@ -134,9 +134,9 @@ public:
     void enableCollision(bool enable) NM_OVERRIDE;
     bool getCollisionEnabled() const NM_OVERRIDE;
 
-    physx::PxArticulationLink *getArticulationLink() { return (physx::PxArticulationLink*) m_rigidBody; }
-    const physx::PxArticulationLink *getArticulationLink() const {return (physx::PxArticulationLink*) m_rigidBody;}
-    physx::PxRigidDynamic *getKinematicActor() const {return m_kinematicActor;}
+    MdtBodyID  getBody() { return m_rigidBody; }
+    const MdtBodyID getBody() const {return m_rigidBody;}
+    MdtBodyID getKinematicBody() const {return m_kinematicBody;}
 
     bool storeState(MR::PhysicsSerialisationBuffer &savedState) NM_OVERRIDE;
     bool restoreState(MR::PhysicsSerialisationBuffer &savedState) NM_OVERRIDE;
@@ -203,7 +203,7 @@ public:
     uint32_t m_currentCollisionGroupMask;
 
     // Kinematic actor for proper hard key framing.
-    physx::PxRigidDynamic* m_kinematicActor;
+    MdtBodyID m_kinematicActor;
 
     physx::PxD6Joint* m_constraintToKinematic;
 
@@ -220,13 +220,13 @@ public:
   //--------------------------------------------------------------------------------------------------------------------
 
   //--------------------------------------------------------------------------------------------------------------------
-  class JointPhysX3Articulation : public JointPhysX3
+  class JointKarmaArticulation : public JointKarma
   {
-    friend class PhysicsRigPhysX3Articulation;
+    friend class PhysicsRigKarmaArticulation;
 
   public:
 
-    JointPhysX3Articulation(const PhysicsSixDOFJointDef* const def);
+    JointKarmaArticulation(const PhysicsSixDOFJointDef* const def);
 
     // Joint overrides.
 #if defined(MR_OUTPUT_DEBUGGING)
@@ -313,7 +313,7 @@ public:
   //--------------------------------------------------------------------------------------------------------------------
 
   /// Physics rig constructor - the physics rig needs to be associated with a PhysX scene.
-  PhysicsRigPhysX3Articulation(PhysicsScenePhysX3* scene);
+  PhysicsRigKarmaArticulation(PhysicsSceneKarma* scene);
 
   /// \brief Get the memory required to create an instance from the supplied PhysicsRigDef.
   static NMP::Memory::Format getMemoryRequirements(PhysicsRigDef* phyiscsRigDef);
@@ -327,12 +327,10 @@ public:
   /// (1 << GROUP_NON_COLLIDABLE) | (GROUP_CHARACTER_CONTROLLER)
   ///
   /// See PhysX documentation for information on the ownerClientID and clientBehaviourBits
-  static PhysicsRigPhysX3Articulation* init(
+  static PhysicsRigKarmaArticulation* init(
     NMP::Memory::Resource& resource,
     PhysicsRigDef*         physicsRigDef,
     PhysicsScene*          physicsScene,
-    physx::PxClientID      ownerClientID,
-    uint32_t               clientBehaviourBits,
     AnimRigDef*            rig,
     AnimToPhysicsMap      *animToPhysicsMap,
     int32_t                collisionTypeMask,
@@ -368,9 +366,6 @@ public:
   /// Get the joint orientation as a quaternion
   NMP::Quat getJointQuat(uint32_t jointIndex) NM_OVERRIDE;
 
-  /// Write out the physics rig to a repx collection
-  void dumpToRepX(physx::repx::RepXCollection *collection, physx::repx::RepXIdToRepXObjectMap *idMap) const NM_OVERRIDE;
-  
   void applySoftKeyframing(
     const NMP::DataBuffer &targetBuffer,
     const NMP::DataBuffer &previousTargetBuffer,
@@ -414,11 +409,11 @@ public:
   void disableSleeping() NM_OVERRIDE;
   void reenableSleeping() NM_OVERRIDE;
 
-  // These accessors are helpers to make client code that uses the PhysX3 rig clearer
-  PartPhysX3Articulation *getPartPhysX3Articulation(uint32_t index) {return (PartPhysX3Articulation*)getPart(index);};
-  const PartPhysX3Articulation *getPartPhysX3Articulation(uint32_t index) const {return (PartPhysX3Articulation*)getPart(index);};
-  JointPhysX3Articulation *getJointPhysX3Articulation(uint32_t index) {return (JointPhysX3Articulation*)getJoint(index);};
-  const JointPhysX3Articulation *getJointPhysX3Articulation(uint32_t index) const {return (JointPhysX3Articulation*)getJoint(index);};
+  // These accessors are helpers to make client code that uses the Karma rig clearer
+  PartKarmaArticulation *getPartKarmaArticulation(uint32_t index) {return (PartKarmaArticulation*)getPart(index);};
+  const PartKarmaArticulation *getPartKarmaArticulation(uint32_t index) const {return (PartKarmaArticulation*)getPart(index);};
+  JointKarmaArticulation *getJointKarmaArticulation(uint32_t index) {return (JointKarmaArticulation*)getJoint(index);};
+  const JointKarmaArticulation *getJointKarmaArticulation(uint32_t index) const {return (JointKarmaArticulation*)getJoint(index);};
 
   void setCollisionGroupsToActivate(const int *collisionGroupIndices, int numCollisionGroupIndices);
 
@@ -437,8 +432,8 @@ private:
   /// Moves all kinematic and dynamic parts to the kinematic position and disables them completely.
   void moveAllToKinematicPos();
 
-  static void createJoints(PhysicsScenePhysX3 *physicsScene, PhysicsRigDef *physicsRigsDef, 
-    PhysicsRigPhysX3Articulation *physXBody, PxArticulationLinkDesc **links);
+  static void createJoints(PhysicsSceneKarma*physicsScene, PhysicsRigDef *physicsRigsDef,
+    PhysicsRigKarmaArticulation *karmaBody, PxArticulationLinkDesc **links);
 
   /// Adds the articulation to the scene if it's not already added.
   void addArticulationToScene();

@@ -8,46 +8,39 @@
     <Filter Include="src" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="include\physics\PhysX3\mrCharacterControllerInterfacePhysX3.h">
+    <ClInclude Include="include\physics\Karma\mrCharacterControllerInterfaceKarma.h">
       <Filter>include\physics\PhysX3</Filter>
     </ClInclude>
-    <ClInclude Include="include\physics\PhysX3\mrPhysicsDriverDataPhysX3.h">
+    <ClInclude Include="include\physics\Karma\mrKarma.h">
       <Filter>include\physics\PhysX3</Filter>
     </ClInclude>
-    <ClInclude Include="include\physics\PhysX3\mrPhysicsRigPhysX3.h">
+    <ClInclude Include="include\physics\Karma\mrPhysicsDriverDataKarma.h">
       <Filter>include\physics\PhysX3</Filter>
     </ClInclude>
-    <ClInclude Include="include\physics\PhysX3\mrPhysicsRigPhysX3Articulation.h">
+    <ClInclude Include="include\physics\Karma\mrPhysicsRigKarma.h">
       <Filter>include\physics\PhysX3</Filter>
     </ClInclude>
-    <ClInclude Include="include\physics\PhysX3\mrPhysicsScenePhysX3.h">
+    <ClInclude Include="include\physics\Karma\mrPhysicsRigKarmaArticulation.h">
       <Filter>include\physics\PhysX3</Filter>
     </ClInclude>
-    <ClInclude Include="include\physics\PhysX3\mrPhysX3.h">
+    <ClInclude Include="include\physics\Karma\mrPhysicsSceneKarma.h">
       <Filter>include\physics\PhysX3</Filter>
     </ClInclude>
-    <ClInclude Include="include\physics\PhysX3\mrPhysX3Configure.h">
-      <Filter>include\physics\PhysX3</Filter>
-    </ClInclude>
-    <ClInclude Include="include\physics\PhysX3\mrPhysX3Deprecated.h">
-      <Filter>include\physics\PhysX3</Filter>
-    </ClInclude>
-    <ClInclude Include="include\physics\PhysX3\mrPhysX3Includes.h">
-      <Filter>include\physics\PhysX3</Filter>
-    </ClInclude>
-    <ClCompile Include="src\PhysX3\mrCharacterControllerInterfacePhysX3.cpp">
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\Karma\mrCharacterControllerInterfaceKarma.cpp">
       <Filter>src\PhysX3</Filter>
     </ClCompile>
-    <ClCompile Include="src\PhysX3\mrPhysicsDriverDataPhysX3.cpp">
+    <ClCompile Include="src\Karma\mrPhysicsDriverDataKarma.cpp">
       <Filter>src\PhysX3</Filter>
     </ClCompile>
-    <ClCompile Include="src\PhysX3\mrPhysicsRigPhysX3.cpp">
+    <ClCompile Include="src\Karma\mrPhysicsRigKarma.cpp">
       <Filter>src\PhysX3</Filter>
     </ClCompile>
-    <ClCompile Include="src\PhysX3\mrPhysicsRigPhysX3Articulation.cpp">
+    <ClCompile Include="src\Karma\mrPhysicsRigKarmaArticulation.cpp">
       <Filter>src\PhysX3</Filter>
     </ClCompile>
-    <ClCompile Include="src\PhysX3\mrPhysicsScenePhysX3.cpp">
+    <ClCompile Include="src\Karma\mrPhysicsSceneKarma.cpp">
       <Filter>src\PhysX3</Filter>
     </ClCompile>
   </ItemGroup>

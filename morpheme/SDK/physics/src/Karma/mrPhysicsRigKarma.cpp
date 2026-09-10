@@ -9,9 +9,9 @@
 // NaturalMotion in writing.
 
 //----------------------------------------------------------------------------------------------------------------------
-#include "physics/PhysX3/mrPhysicsRigPhysX3.h"
-#include "physics/PhysX3/mrPhysicsScenePhysX3.h"
-#include "physics/PhysX3/mrPhysicsDriverDataPhysX3.h"
+#include "physics/Karma/mrPhysicsRigKarma.h"
+#include "physics/Karma/mrPhysicsSceneKarma.h"
+#include "physics/Karma/mrPhysicsDriverDataKarma.h"
 
 #if defined(NM_HOST_CELL_PPU)
   #include <sys/process.h>
@@ -27,36 +27,34 @@ static int g_rigID = 1;
 namespace MR
 {
 //----------------------------------------------------------------------------------------------------------------------
-bool locatePhysicsRigDefPhysX3(uint32_t NMP_USED_FOR_ASSERTS(assetType), void* assetMemory)
+bool locatePhysicsRigDefKarma(uint32_t NMP_USED_FOR_ASSERTS(assetType), void* assetMemory)
 {
   NMP_ASSERT(assetType == Manager::kAsset_PhysicsRigDef);
   PhysicsRigDef* physicsRigDef = (PhysicsRigDef*)assetMemory;
   bool result = physicsRigDef->locate();
   if (result)
   {
-    return locateDriverDataPhysX3(physicsRigDef);
+    return locateDriverDataKarma(physicsRigDef);
   }
 
   return false;
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::init(PhysicsRigPhysX3* physicsRigPhysX3, physx::PxClientID ownerClientID, uint32_t clientBehaviourFlags)
+void PhysicsRigKarma::init(PhysicsRigKarma* physicsRigKarma)
 {
-  physicsRigPhysX3->m_rigID = g_rigID++;
-  physicsRigPhysX3->m_characterControllerActor = 0;
-  physicsRigPhysX3->m_ownerClientID = ownerClientID;
-  physicsRigPhysX3->m_clientBehaviourFlags = clientBehaviourFlags;
-  physicsRigPhysX3->m_kinematicPose.identity();
-  physicsRigPhysX3->m_desiredJointProjectionLinearTolerance = FLT_MAX;
-  physicsRigPhysX3->m_desiredJointProjectionAngularTolerance = NM_PI;
-  physicsRigPhysX3->m_desiredJointProjectionIterations = 0;
+  physicsRigKarma->m_rigID = g_rigID++;
+  physicsRigKarma->m_characterControllerActor = 0;
+  physicsRigKarma->m_kinematicPose.identity();
+  physicsRigKarma->m_desiredJointProjectionLinearTolerance = FLT_MAX;
+  physicsRigKarma->m_desiredJointProjectionAngularTolerance = NM_PI;
+  physicsRigKarma->m_desiredJointProjectionIterations = 0;
 
-  NMP_ASSERT(physicsRigPhysX3->m_registeredJoints.getNumUsedSlots() == 0);
+  NMP_ASSERT(physicsRigKarma->m_registeredJoints.getNumUsedSlots() == 0);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::setKinematicPos(const NMP::Vector3& pos)
+void PhysicsRigKarma::setKinematicPos(const NMP::Vector3& pos)
 {
   m_kinematicPose.translation() = pos;
   if (!isReferenced())
@@ -66,7 +64,7 @@ void PhysicsRigPhysX3::setKinematicPos(const NMP::Vector3& pos)
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-PhysicsRigPhysX3::PartPhysX3::PartPhysX3()
+PhysicsRigKarma::PartKarma::PartKarma()
 {
   m_rigidBody = 0;
   m_currentSkinWidthIncrease = 0.0f;
@@ -76,67 +74,67 @@ PhysicsRigPhysX3::PartPhysX3::PartPhysX3()
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::PartPhysX3::addVelocityChange(const NMP::Vector3& velChange, const NMP::Vector3& worldPos, float angularMultiplier)
+void PhysicsRigKarma::PartKarma::addVelocityChange(const NMP::Vector3& velChange, const NMP::Vector3& worldPos, float angularMultiplier)
 {
-  MR::addVelocityChangeToActor(*m_rigidBody, velChange, worldPos, angularMultiplier);
+  MR::addVelocityChangeToBody(m_rigidBody, velChange, worldPos, angularMultiplier);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::PartPhysX3::addImpulse(const NMP::Vector3 &impulse)
+void PhysicsRigKarma::PartKarma::addImpulse(const NMP::Vector3 &impulse)
 {
-  MR::addImpulseToActor(*m_rigidBody, impulse);
+  MR::addImpulseToBody(m_rigidBody, impulse);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::PartPhysX3::addTorqueImpulse(const NMP::Vector3& torqueImpulse)
+void PhysicsRigKarma::PartKarma::addTorqueImpulse(const NMP::Vector3& torqueImpulse)
 {
-  MR::addTorqueImpulseToActor(*m_rigidBody, torqueImpulse);
+  MR::addTorqueImpulseToBody(m_rigidBody, torqueImpulse);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::PartPhysX3::addTorque(const NMP::Vector3& torque)
+void PhysicsRigKarma::PartKarma::addTorque(const NMP::Vector3& torque)
 {
-  MR::addTorqueToActor(*m_rigidBody, torque);
+  MR::addTorqueToBody(m_rigidBody, torque);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::PartPhysX3::addForce(const NMP::Vector3 &force)
+void PhysicsRigKarma::PartKarma::addForce(const NMP::Vector3 &force)
 {
-  MR::addForceToActor(*m_rigidBody, force);
+  MR::addForceToBody(m_rigidBody, force);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::PartPhysX3::addLinearVelocityChange(const NMP::Vector3& velChange)
+void PhysicsRigKarma::PartKarma::addLinearVelocityChange(const NMP::Vector3& velChange)
 {
-  MR::addLinearVelocityChangeToActor(*m_rigidBody, velChange);
+  MR::addLinearVelocityChangeToBody(m_rigidBody, velChange);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::PartPhysX3::addAngularAcceleration(const NMP::Vector3& angularAcceleration)
+void PhysicsRigKarma::PartKarma::addAngularAcceleration(const NMP::Vector3& angularAcceleration)
 {
-  MR::addAngularAccelerationToActor(*m_rigidBody, angularAcceleration);
+  MR::addAngularAccelerationToBody(m_rigidBody, angularAcceleration);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-PhysicsRigPhysX3Articulation* PhysicsRigPhysX3::getPhysicsRigPhysX3Articulation()
+PhysicsRigKarmaArticulation* PhysicsRigKarma::getPhysicsRigKarmaArticulation()
 {
-  return (PhysicsRigPhysX3Articulation*) this;
+  return (PhysicsRigKarmaArticulation*) this;
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-PhysicsRigPhysX3::PartPhysX3* PhysicsRigPhysX3::getPartPhysX3(uint32_t index)
+PhysicsRigKarma::PartKarma* PhysicsRigKarma::getPartKarma(uint32_t index)
 {
-  return (PhysicsRigPhysX3::PartPhysX3*) getPart(index);
+  return (PhysicsRigKarma::PartKarma*) getPart(index);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-const PhysicsRigPhysX3::PartPhysX3* PhysicsRigPhysX3::getPartPhysX3(uint32_t index) const
+const PhysicsRigKarma::PartKarma* PhysicsRigKarma::getPartKarma(uint32_t index) const
 {
-  return (const PhysicsRigPhysX3::PartPhysX3*) getPart(index);
+  return (const PhysicsRigKarma::PartKarma*) getPart(index);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-float PhysicsRigPhysX3::PartPhysX3::getSKDeviation() const
+float PhysicsRigKarma::PartKarma::getSKDeviation() const
 {
   // Note that the deviation is only set when actually being soft keyframed
   if (!m_isBeingKeyframed || isKinematic())
@@ -145,7 +143,7 @@ float PhysicsRigPhysX3::PartPhysX3::getSKDeviation() const
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-float PhysicsRigPhysX3::PartPhysX3::getSKDeviationAngle() const
+float PhysicsRigKarma::PartKarma::getSKDeviationAngle() const
 {
   // Note that the deviation is only set when actually being soft keyframed
   if (!m_isBeingKeyframed || isKinematic())
@@ -154,7 +152,7 @@ float PhysicsRigPhysX3::PartPhysX3::getSKDeviationAngle() const
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-PhysicsRigPhysX3::JointPhysX3::JointPhysX3(const PhysicsSixDOFJointDef* const def)
+PhysicsRigKarma::JointKarma::JointKarma(const PhysicsSixDOFJointDef* const def)
 : m_def(def)
 {
   NMP_ASSERT(def); // Null check.
@@ -172,7 +170,7 @@ PhysicsRigPhysX3::JointPhysX3::JointPhysX3(const PhysicsSixDOFJointDef* const de
 
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::JointPhysX3::clampToLimits(
+void PhysicsRigKarma::JointKarma::clampToLimits(
   NMP::Quat& orientation,
   float limitFrac,
   const NMP::Quat* origQ) const
@@ -184,19 +182,19 @@ void PhysicsRigPhysX3::JointPhysX3::clampToLimits(
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::JointPhysX3::expandLimits(const NMP::Quat& orientation)
+void PhysicsRigKarma::JointKarma::expandLimits(const NMP::Quat& orientation)
 {
   m_modifiableLimits.expand(orientation, *m_def);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::JointPhysX3::scaleLimits(float scaleFactor)
+void PhysicsRigKarma::JointKarma::scaleLimits(float scaleFactor)
 {
   m_modifiableLimits.scale(scaleFactor);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::JointPhysX3::resetLimits()
+void PhysicsRigKarma::JointKarma::resetLimits()
 {
 #if defined(MR_OUTPUT_DEBUGGING)
   // Copy current limits used this frame into frame data cache before they are reset so that they can be made availible
@@ -214,7 +212,7 @@ void PhysicsRigPhysX3::JointPhysX3::resetLimits()
 
 #if defined(MR_OUTPUT_DEBUGGING)
 //----------------------------------------------------------------------------------------------------------------------
-uint32_t PhysicsRigPhysX3::JointPhysX3::serializeTxFrameData(
+uint32_t PhysicsRigKarma::JointKarma::serializeTxFrameData(
   void*     outputBuffer,
   uint32_t  NMP_USED_FOR_ASSERTS(outputBufferSize)) const
 {
@@ -235,7 +233,7 @@ uint32_t PhysicsRigPhysX3::JointPhysX3::serializeTxFrameData(
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::JointPhysX3::updateSerializeTxFrameData()
+void PhysicsRigKarma::JointKarma::updateSerializeTxFrameData()
 {
   m_serializeTxFrameData.m_jointType = PhysicsJointFrameData::JOINT_TYPE_SIX_DOF;
 
@@ -247,12 +245,12 @@ void PhysicsRigPhysX3::JointPhysX3::updateSerializeTxFrameData()
 #endif // MR_OUTPUT_DEBUGGING
 
 //----------------------------------------------------------------------------------------------------------------------
-float PhysicsRigPhysX3::getMaxSKDeviation() const
+float PhysicsRigKarma::getMaxSKDeviation() const
 {
   float maxDeviation = 0.0f;
   for (uint32_t i = 0; i < getNumParts(); ++i)
   {
-    const PhysicsRigPhysX3::PartPhysX3 *part = getPartPhysX3(i);
+    const PhysicsRigKarma::PartKarma *part = getPartKarma(i);
     float SKDeviation = part->getSKDeviation();
 
     if (SKDeviation > maxDeviation)
@@ -262,7 +260,7 @@ float PhysicsRigPhysX3::getMaxSKDeviation() const
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::receiveImpulse(int32_t inputPartIndex,
+void PhysicsRigKarma::receiveImpulse(int32_t inputPartIndex,
                                       const NMP::Vector3& inputPosition,
                                       const NMP::Vector3& inputDirection,
                                       float inputLocalMagnitude,
@@ -283,27 +281,27 @@ void PhysicsRigPhysX3::receiveImpulse(int32_t inputPartIndex,
     inputLocalMagnitude = 0.0f;
   }
 
-  MR::PhysicsRigPhysX3::PartPhysX3* hitPart = getPartPhysX3(inputPartIndex);
-  physx::PxRigidBody* rigidBody = hitPart->getRigidBody();
+  MR::PhysicsRigKarma::PartKarma* hitPart = getPartKarma(inputPartIndex);
+  MdtBodyID rigidBody = hitPart->getRigidBody();
 
-  NMP::Matrix34 actorToWorld;
-  MR::getActorGlobalPoseTM(*rigidBody, actorToWorld);
+  NMP::Matrix34 bodyToWorld;
+  MR::getBodyGlobalPoseTM(rigidBody, bodyToWorld);
 
   // Get the world space position
   NMP::Vector3 positionWorld = inputPosition;
   if (!positionInWorldSpace)
   {
-    // Local space positions are specified relative to the COM, not the actor, position.
-    NMP::Matrix34 actorCOMToWorld = actorToWorld;
-    actorCOMToWorld.translation() = MR::getActorCOMPos(rigidBody);
-    actorCOMToWorld.transformVector(positionWorld);
+    // Local space positions are specified relative to the COM, not the body, position.
+    NMP::Matrix34 bodyCOMToWorld = bodyToWorld;
+    bodyCOMToWorld.translation() = MR::getBodyCOMPos(rigidBody);
+    bodyCOMToWorld.transformVector(positionWorld);
   }
 
   // Get world space direction
   NMP::Vector3 directionWorld = inputDirection;
   if (!directionInWorldSpace)
   {
-    actorToWorld.rotateVector(directionWorld);
+      bodyToWorld.rotateVector(directionWorld);
   }
 
   float totalRigMass = calculateMass();
@@ -321,8 +319,8 @@ void PhysicsRigPhysX3::receiveImpulse(int32_t inputPartIndex,
     if (applyAsVelocityChange == false)
     {
       // impulse
-      MR::addImpulseToActor(
-        *rigidBody, 
+      MR::addImpulseToBody(
+        rigidBody, 
         impulseWorld * multiplier, 
         positionWorld, 
         inputLocalAngularMultiplier);
@@ -330,8 +328,8 @@ void PhysicsRigPhysX3::receiveImpulse(int32_t inputPartIndex,
     else if (applyAsVelocityChange == true)
     {
       // velocity change
-      MR::addVelocityChangeToActor(
-        *rigidBody, 
+      MR::addVelocityChangeToBody(
+        rigidBody, 
         impulseWorld * multiplier, 
         positionWorld);
     }
@@ -382,19 +380,19 @@ void PhysicsRigPhysX3::receiveImpulse(int32_t inputPartIndex,
 
       for (uint32_t iPart = 0; iPart < getNumParts(); ++iPart)
       {
-        MR::PhysicsRigPhysX3::PartPhysX3* part = getPartPhysX3(iPart);
+        MR::PhysicsRigKarma::PartKarma* part = getPartKarma(iPart);
 
         float partMass = part->getMass();
         float multiplier = powf(partMass / averagePartMass, inputFullBodyResponseRatio);
 
         // add angular velocity due to torque
-        MR::addAngularVelocityChangeToActor(*part->getRigidBody(), angularVelocityChange * multiplier);
+        MR::addAngularVelocityChangeToBody(part->getRigidBody(), angularVelocityChange * multiplier);
 
         // Add linear velocity due to linear push and torque around COM
         NMP::Vector3 partCOMOffset = part->getCOMPosition() - COMPositionWorld;
         NMP::Vector3 rotationalLinearVelocityChange = NMP::vCross(angularVelocityChange, partCOMOffset);
-        MR::addLinearVelocityChangeToActor(
-          *part->getRigidBody(), 
+        MR::addLinearVelocityChangeToBody(
+          part->getRigidBody(), 
           (linearVelocityChange + rotationalLinearVelocityChange) * multiplier);
       }
     }
@@ -402,7 +400,7 @@ void PhysicsRigPhysX3::receiveImpulse(int32_t inputPartIndex,
 } 
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::receiveTorqueImpulse(
+void PhysicsRigKarma::receiveTorqueImpulse(
   int32_t inputPartIndex,
   const NMP::Vector3& inputDirection,
   float inputLocalMagnitude,
@@ -419,17 +417,17 @@ void PhysicsRigPhysX3::receiveTorqueImpulse(
     inputLocalMagnitude = 0.0f;
   }
 
-  MR::PhysicsRigPhysX3::PartPhysX3* hitPart = getPartPhysX3(inputPartIndex);
-  physx::PxRigidBody* rigidBody = hitPart->getRigidBody();
+  MR::PhysicsRigKarma::PartKarma* hitPart = getPartKarma(inputPartIndex);
+  MdtBodyID rigidBody = hitPart->getRigidBody();
 
-  NMP::Matrix34 actorToWorld;
-  MR::getActorGlobalPoseTM(*rigidBody, actorToWorld);
+  NMP::Matrix34 bodyToWorld;
+  MR::getBodyGlobalPoseTM(rigidBody, bodyToWorld);
 
   // Get world space direction
   NMP::Vector3 directionWorld = inputDirection;
   if (!directionInWorldSpace)
   {
-    actorToWorld.rotateVector(directionWorld);
+      bodyToWorld.rotateVector(directionWorld);
   }
 
   float totalRigMass = calculateMass();
@@ -447,15 +445,15 @@ void PhysicsRigPhysX3::receiveTorqueImpulse(
     if (applyAsVelocityChange == false)
     {
       // impulse
-      MR::addTorqueImpulseToActor(
-        *rigidBody, 
+      MR::addTorqueImpulseToBody(
+        rigidBody, 
         torqueImpulseWorld * multiplier);
     }
     else if (applyAsVelocityChange == true)
     {
       // velocity change
-      MR::addAngularVelocityChangeToActor(
-        *rigidBody, 
+      MR::addAngularVelocityChangeToBody(
+        rigidBody, 
         torqueImpulseWorld * multiplier);
     }
   }
@@ -479,19 +477,19 @@ void PhysicsRigPhysX3::receiveTorqueImpulse(
 
       for (uint32_t iPart = 0; iPart < getNumParts(); ++iPart)
       {
-        MR::PhysicsRigPhysX3::PartPhysX3* part = getPartPhysX3(iPart);
+        MR::PhysicsRigKarma::PartKarma* part = getPartKarma(iPart);
 
         float partMass = part->getMass();
         float multiplier = powf(partMass / averagePartMass, inputFullBodyResponseRatio);
 
         // add angular velocity due to torque
-        MR::addAngularVelocityChangeToActor(*part->getRigidBody(), angularVelocityChange * multiplier);
+        MR::addAngularVelocityChangeToBody(part->getRigidBody(), angularVelocityChange * multiplier);
 
         // Add linear velocity due to linear push and torque around COM
         NMP::Vector3 partCOMOffset = part->getCOMPosition() - COMPositionWorld;
         NMP::Vector3 rotationalLinearVelocityChange = NMP::vCross(angularVelocityChange, partCOMOffset);
-        MR::addLinearVelocityChangeToActor(
-          *part->getRigidBody(), 
+        MR::addLinearVelocityChangeToBody(
+          part->getRigidBody(), 
           rotationalLinearVelocityChange * multiplier);
       }
     }
@@ -499,9 +497,9 @@ void PhysicsRigPhysX3::receiveTorqueImpulse(
 } 
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::setSkinWidthIncrease(uint32_t partIndex, float skinWidthIncrease)
+void PhysicsRigKarma::setSkinWidthIncrease(uint32_t partIndex, float skinWidthIncrease)
 {
-  PartPhysX3 *partPhysX = getPartPhysX3(partIndex);
+  PartKarma *partPhysX = getPartKarma(partIndex);
   // Note that if a skin width increase is in use, then it will end up getting set and then returned
   // to zero each update. However, this will prevent excessive calls in the normal cases.
   if (partPhysX->m_currentSkinWidthIncrease == skinWidthIncrease)
@@ -514,34 +512,11 @@ void PhysicsRigPhysX3::setSkinWidthIncrease(uint32_t partIndex, float skinWidthI
   {
     return;
   }
-
-  physx::PxShape *shapes[MAX_SHAPES_IN_VOLUME];
-  partPhysX->getRigidBody()->getShapes(&shapes[0], MAX_SHAPES_IN_VOLUME);
-
-  partPhysX->m_currentSkinWidthIncrease = skinWidthIncrease;
-  const PhysicsRigDef *physicsRigDef = getPhysicsRigDef();
-  const PhysicsRigDef::Part &partDef = physicsRigDef->m_parts[partIndex];
-  // shapes we created in the order boxes, capsules, spheres
-  physx::PxU32 iShape = 0;
-  for (int32_t iBox = 0 ; iBox < partDef.volume.numBoxes ; ++iBox)
-  {
-    PhysicsShapeDriverDataPhysX3* driverData = (PhysicsShapeDriverDataPhysX3*)partDef.volume.boxes[iBox].driverData;
-    shapes[iShape++]->setContactOffset(driverData->m_contactOffset + skinWidthIncrease);
-  }
-  for (int32_t iCapsule = 0 ; iCapsule < partDef.volume.numCapsules ; ++iCapsule)
-  {
-    PhysicsShapeDriverDataPhysX3* driverData = (PhysicsShapeDriverDataPhysX3*)partDef.volume.capsules[iCapsule].driverData;
-    shapes[iShape++]->setContactOffset(driverData->m_contactOffset + skinWidthIncrease);
-  }
-  for (int32_t iSphere = 0 ; iSphere < partDef.volume.numSpheres ; ++iSphere)
-  {
-    PhysicsShapeDriverDataPhysX3* driverData = (PhysicsShapeDriverDataPhysX3*)partDef.volume.spheres[iSphere].driverData;
-    shapes[iShape++]->setContactOffset(driverData->m_contactOffset + skinWidthIncrease);
-  }
+  //not much to be done here anymore...
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::scaleFrictionOnPart(const int32_t partIndex, const float frictionScale)
+void PhysicsRigKarma::scaleFrictionOnPart(const int32_t partIndex, const float frictionScale)
 {
   const MR::PhysicsRigDef::Part& partDef = m_physicsRigDef->m_parts[partIndex];
 
@@ -565,20 +540,20 @@ void PhysicsRigPhysX3::scaleFrictionOnPart(const int32_t partIndex, const float 
   }
 
   // Scale the static and dynamic friction on all the materials in the list.
-  for (int32_t i = 0; i < materialIDCount; ++i)
-  {
-    NMP_ASSERT(materialID[i] < static_cast<int32_t>(m_physicsRigDef->getNumMaterials()));
-    const MR::PhysicsRigDef::Part::Material& materialDef = m_physicsRigDef->m_materials[materialID[i]];
-
-    physx::PxMaterial* const material = m_materials[materialID[i]];
-    material->setStaticFriction(materialDef.friction * frictionScale);
-    PhysicsMaterialDriverDataPhysX3* driverData = static_cast<PhysicsMaterialDriverDataPhysX3*>(materialDef.driverData);
-    material->setDynamicFriction(driverData->m_dynamicFriction * frictionScale);
-  }
+  //for (int32_t i = 0; i < materialIDCount; ++i)
+  //{
+  //  NMP_ASSERT(materialID[i] < static_cast<int32_t>(m_physicsRigDef->getNumMaterials()));
+  //  const MR::PhysicsRigDef::Part::Material& materialDef = m_physicsRigDef->m_materials[materialID[i]];
+  //
+  //  physx::PxMaterial* const material = m_materials[materialID[i]];
+  //  material->setStaticFriction(materialDef.friction * frictionScale);
+  //  PhysicsMaterialDriverDataPhysX3* driverData = static_cast<PhysicsMaterialDriverDataPhysX3*>(materialDef.driverData);
+  //  material->setDynamicFriction(driverData->m_dynamicFriction * frictionScale);
+  //}
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-physx::PxMaterial* PhysicsRigPhysX3::createMaterial(const PhysicsRigDef::Part::Material& material)
+physx::PxMaterial* PhysicsRigKarma::createMaterial(const PhysicsRigDef::Part::Material& material)
 {
   PhysicsMaterialDriverDataPhysX3* driverData = (PhysicsMaterialDriverDataPhysX3*)material.driverData;
 
@@ -597,8 +572,9 @@ physx::PxMaterial* PhysicsRigPhysX3::createMaterial(const PhysicsRigDef::Part::M
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::registerJointOnRig(physx::PxD6Joint* joint)
+void PhysicsRigKarma::registerJointOnRig(MdtSkeletalID joint)
 {
+  MdtLimitActivateMotor
   if (!m_registeredJoints.replace(joint, true))
   {
     m_registeredJoints.insert(joint, true);
@@ -606,7 +582,7 @@ void PhysicsRigPhysX3::registerJointOnRig(physx::PxD6Joint* joint)
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::deRegisterJointOnRig(physx::PxD6Joint* joint)
+void PhysicsRigKarma::deRegisterJointOnRig(physx::PxD6Joint* joint)
 {
   if (!m_registeredJoints.erase(joint))
   {
@@ -615,7 +591,7 @@ void PhysicsRigPhysX3::deRegisterJointOnRig(physx::PxD6Joint* joint)
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::updateRegisteredJoints()
+void PhysicsRigKarma::updateRegisteredJoints()
 {
   RegisteredJoints::value_walker it = m_registeredJoints.walker();
   while (it.next())
@@ -641,7 +617,7 @@ void PhysicsRigPhysX3::updateRegisteredJoints()
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::requestJointProjectionParameters(int iterations, float linearTolerance, float angularTolerance)
+void PhysicsRigKarma::requestJointProjectionParameters(int iterations, float linearTolerance, float angularTolerance)
 {
   if (iterations > 0)
   {
@@ -661,11 +637,11 @@ void PhysicsRigPhysX3::requestJointProjectionParameters(int iterations, float li
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3::addQueryFilterFlagToParts(uint32_t word0, uint32_t word1, uint32_t word2, uint32_t word3)
+void PhysicsRigKarma::addQueryFilterFlagToParts(uint32_t word0, uint32_t word1, uint32_t word2, uint32_t word3)
 {
   for (uint32_t iPart = 0; iPart < getNumParts(); ++iPart)
   {
-    MR::PhysicsRigPhysX3::PartPhysX3* part = getPartPhysX3(iPart);
+    MR::PhysicsRigKarma::PartKarma* part = getPartKarma(iPart);
     physx::PxRigidBody* rigidBody = part->getRigidBody();
 
     physx::PxU32 numShapes = rigidBody->getNbShapes();
@@ -685,11 +661,11 @@ void PhysicsRigPhysX3::addQueryFilterFlagToParts(uint32_t word0, uint32_t word1,
 
 
 
-PhysicsRigPhysX3ActorData::ActorToPhysicsRigPhysX3ActorData* PhysicsRigPhysX3ActorData::m_actorToMorphemeMap = 0;
-uint32_t PhysicsRigPhysX3ActorData::m_actorMapRefCount = 0;
+PhysicsRigKarmaActorData::ActorToPhysicsRigKarmaActorData* PhysicsRigKarmaActorData::m_actorToMorphemeMap = 0;
+uint32_t PhysicsRigKarmaActorData::m_actorMapRefCount = 0;
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3ActorData::init()
+void PhysicsRigKarmaActorData::init()
 {
   ++m_actorMapRefCount;
 
@@ -698,16 +674,16 @@ void PhysicsRigPhysX3ActorData::init()
     NMP_ASSERT(!m_actorToMorphemeMap);
     if (!m_actorToMorphemeMap)
     {
-      m_actorToMorphemeMap = (ActorToPhysicsRigPhysX3ActorData*) 
-        NMPMemoryAlloc(sizeof(ActorToPhysicsRigPhysX3ActorData));
+      m_actorToMorphemeMap = (ActorToPhysicsRigKarmaActorData*) 
+        NMPMemoryAlloc(sizeof(ActorToPhysicsRigKarmaActorData));
       NMP_ASSERT(m_actorToMorphemeMap);
-      new(m_actorToMorphemeMap) ActorToPhysicsRigPhysX3ActorData(32);
+      new(m_actorToMorphemeMap) ActorToPhysicsRigKarmaActorData(32);
     }
   }
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3ActorData::term()
+void PhysicsRigKarmaActorData::term()
 {
   --m_actorMapRefCount;
 
@@ -715,7 +691,7 @@ void PhysicsRigPhysX3ActorData::term()
   {
     if (m_actorToMorphemeMap)
     {
-      m_actorToMorphemeMap->~ActorToPhysicsRigPhysX3ActorData();
+      m_actorToMorphemeMap->~ActorToPhysicsRigKarmaActorData();
       NMP::Memory::memFree(m_actorToMorphemeMap);
       m_actorToMorphemeMap = 0;
     }
@@ -723,19 +699,19 @@ void PhysicsRigPhysX3ActorData::term()
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-PhysicsRigPhysX3ActorData *PhysicsRigPhysX3ActorData::create(physx::PxActor *actor, 
+PhysicsRigKarmaActorData *PhysicsRigKarmaActorData::create(physx::PxActor *actor, 
                                                              PhysicsRig::Part *owningRigPart,
                                                              PhysicsRig *owningRig)
 {
-  PhysicsRigPhysX3ActorData *data = 
-    (PhysicsRigPhysX3ActorData*) NMPMemoryAlloc(sizeof(PhysicsRigPhysX3ActorData));
+  PhysicsRigKarmaActorData *data = 
+    (PhysicsRigKarmaActorData*) NMPMemoryAlloc(sizeof(PhysicsRigKarmaActorData));
   NMP_ASSERT(data);
-  new(data) PhysicsRigPhysX3ActorData(actor, owningRigPart, owningRig);
+  new(data) PhysicsRigKarmaActorData(actor, owningRigPart, owningRig);
   return data;
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-void PhysicsRigPhysX3ActorData::destroy(PhysicsRigPhysX3ActorData *data, physx::PxActor *actor)
+void PhysicsRigKarmaActorData::destroy(PhysicsRigKarmaActorData *data, physx::PxActor *actor)
 {
   if (!data)
   {
@@ -743,7 +719,7 @@ void PhysicsRigPhysX3ActorData::destroy(PhysicsRigPhysX3ActorData *data, physx::
   }
   if (actor)
   {
-    PhysicsRigPhysX3ActorData* element = 0;
+    PhysicsRigKarmaActorData* element = 0;
     m_actorToMorphemeMap->find(actor, &element);
     NMP_ASSERT(m_actorToMorphemeMap->getNumUsedSlots()>0);
     NMP_ASSERT(element == data);
@@ -753,7 +729,7 @@ void PhysicsRigPhysX3ActorData::destroy(PhysicsRigPhysX3ActorData *data, physx::
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-PhysicsRigPhysX3ActorData::PhysicsRigPhysX3ActorData(
+PhysicsRigKarmaActorData::PhysicsRigKarmaActorData(
   physx::PxActor *actor, 
   PhysicsRig::Part *owningRigPart,
   PhysicsRig *owningRig) 
@@ -764,9 +740,9 @@ PhysicsRigPhysX3ActorData::PhysicsRigPhysX3ActorData(
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-PhysicsRigPhysX3ActorData *PhysicsRigPhysX3ActorData::getFromActor(physx::PxActor *actor)
+PhysicsRigKarmaActorData *PhysicsRigKarmaActorData::getFromActor(physx::PxActor *actor)
 {
-  PhysicsRigPhysX3ActorData* data = NULL;
+  PhysicsRigKarmaActorData* data = NULL;
   m_actorToMorphemeMap->find(actor, &data);
   return data;
 }
